@@ -17,11 +17,20 @@ Namen eingeben, auf **Los!** tippen – PickMe wählt zufällig eines aus.
   - **Lauflicht** – ein Licht läuft über die Liste aller Items, wird langsamer und bleibt stehen; bereits gezogene Items sind durchgestrichen.
 - Konfetti, Vibration beim „Klicken“, Verlauf der aktuellen Runde, Hell-/Dunkelmodus.
 - Items, Runde und Fortschritt bleiben nach dem Schließen der App gespeichert.
+- **Updater** – beim Start prüft die App die GitHub-Releases auf eine neuere Version und zeigt einen Hinweis. Ein Tipp lädt die APK, prüft sie und öffnet den Android-Installer. Manuell: Menü ⋮ → „Nach Updates suchen“.
 
 ## Installation
 
 1. Die APK aus dem neuesten Release aufs Handy laden.
 2. Öffnen und „Installation aus unbekannten Quellen“ für Browser/Dateimanager erlauben.
+
+## Neue Version veröffentlichen
+
+1. In `app/build.gradle.kts` `versionCode` erhöhen und `versionName` setzen (z. B. `1.3`).
+2. Release-APK bauen und als `release/PickMe-1.3.apk` einchecken.
+3. Auf GitHub unter *Actions → Release → Run workflow* den Tag `v1.3` und optional „Was ist neu?“ eintragen.
+
+Die App findet das neue Release automatisch (Tag-Name = Versionsnummer).
 
 ## Selbst bauen
 

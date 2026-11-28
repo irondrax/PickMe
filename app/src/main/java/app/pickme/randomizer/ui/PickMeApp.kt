@@ -56,6 +56,7 @@ fun PickMeApp(vm: PickMeViewModel) {
         val group = vm.groups.firstOrNull { it.id == id }
         if (group == null) GroupListScreen(vm) else GroupScreen(vm, group)
     }
+    UpdateDialog(vm)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

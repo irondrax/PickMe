@@ -73,12 +73,31 @@ fun GroupListScreen(vm: PickMeViewModel) {
     var creating by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Group?>(null) }
     var deleteTarget by remember { mutableStateOf<Group?>(null) }
+    var appMenu by remember { mutableStateOf(false) }
     val groups = vm.sortedGroups
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("PickMe", fontWeight = FontWeight.Black) },
+                actions = {
+                    Box {
+                        IconButton(onClick = { appMenu = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "Menü")
+                        }
+                        DropdownMenu(expanded = appMenu, onDismissRequest = { appMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Nach Updates suchen") },
+                                onClick = { appMenu = false; vm.checkForUpdates(manual = true) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Version ${vm.currentVersion}") },
+                                onClick = {},
+                                enabled = false,
+                            )
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
@@ -92,9 +111,11 @@ fun GroupListScreen(vm: PickMeViewModel) {
             )
         },
     ) { padding ->
+      Column(Modifier.fillMaxSize().padding(padding)) {
+        UpdateBanner(vm)
         if (groups.isEmpty()) {
             Column(
-                Modifier.fillMaxSize().padding(padding).padding(32.dp),
+                Modifier.weight(1f).fillMaxWidth().padding(32.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -112,7 +133,7 @@ fun GroupListScreen(vm: PickMeViewModel) {
             }
         } else {
             LazyColumn(
-                Modifier.fillMaxSize().padding(padding),
+                Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -127,6 +148,7 @@ fun GroupListScreen(vm: PickMeViewModel) {
                 }
             }
         }
+      }
     }
 
     if (creating) {

@@ -14,8 +14,8 @@ android {
         applicationId = "app.pickme.randomizer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     // Signatur-Daten stehen in keystore.properties (nicht im Repo, siehe README).

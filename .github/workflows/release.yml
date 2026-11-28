@@ -8,6 +8,9 @@ on:
       tag:
         description: "Tag, z. B. v1.0"
         required: true
+      notes:
+        description: "Was ist neu? (erscheint im Update-Dialog der App)"
+        required: false
 
 permissions:
   contents: write
@@ -21,6 +24,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
+          NOTES: ${{ inputs.notes }}
         run: |
           VERSION="${TAG#v}"
           APK="release/PickMe-${VERSION}.apk"
@@ -28,4 +32,6 @@ jobs:
           gh release create "$TAG" "$APK" \
             --title "PickMe $VERSION" \
             --target "$GITHUB_SHA" \
-            --notes "Randomizer-App für Android (8.0+). APK herunterladen, öffnen und die Installation aus unbekannten Quellen erlauben."
+            --notes "${NOTES:-Neue Version von PickMe.}
+
+          Installation: APK herunterladen, öffnen und die Installation aus unbekannten Quellen erlauben. Ab Version 1.2 aktualisiert sich PickMe auch direkt in der App."

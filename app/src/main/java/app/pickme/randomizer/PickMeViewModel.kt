@@ -5,6 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import app.pickme.randomizer.update.UpdateState
+import app.pickme.randomizer.update.Updater
+import kotlinx.coroutines.launch
+import java.io.IOException
 import kotlin.random.Random
 
 class PickMeViewModel(app: Application) : AndroidViewModel(app) {
@@ -27,6 +32,74 @@ class PickMeViewModel(app: Application) : AndroidViewModel(app) {
     private var nextItemId = (groups.flatMap { it.items }.maxOfOrNull { it.id } ?: 0L) + 1L
     private var tokenCounter = 0L
     private var undoSnapshot: Group? = null
+
+    // ---- Updates ----
+
+    val currentVersion: String = Updater.currentVersion(app)
+    var updateState by mutableStateOf<UpdateState>(UpdateState.Idle); private set
+    var updateDialogVisible by mutableStateOf(false); private set
+    var updateBannerDismissed by mutableStateOf(false); private set
+
+    init {
+        checkForUpdates(manual = false)
+    }
+
+    /** Sucht nach einer neueren Version. Automatische Suche bleibt bei Fehlern stumm. */
+    fun checkForUpdates(manual: Boolean) {
+        if (manual) updateDialogVisible = true
+        val s = updateState
+        if (s is UpdateState.Checking || s is UpdateState.Downloading || s is UpdateState.Ready) return
+        updateState = UpdateState.Checking
+        viewModelScope.launch {
+            updateState = try {
+                val info = Updater.fetchLatest()
+                if (info != null && Updater.isNewer(info.version, currentVersion)) {
+                    UpdateState.Available(info)
+                } else {
+                    UpdateState.UpToDate
+                }
+            } catch (e: Exception) {
+                if (manual) UpdateState.Failed("Keine Verbindung zu GitHub. Bitte Internet prüfen.", null)
+                else UpdateState.Idle
+            }
+        }
+    }
+
+    fun downloadUpdate() {
+        val info = when (val s = updateState) {
+            is UpdateState.Available -> s.info
+            is UpdateState.Failed -> s.info
+            else -> null
+        } ?: return checkForUpdates(manual = true)
+        updateState = UpdateState.Downloading(info, 0f)
+        viewModelScope.launch {
+            updateState = try {
+                val file = Updater.download(getApplication(), info) { p ->
+                    updateState = UpdateState.Downloading(info, p)
+                }
+                UpdateState.Ready(info, file)
+            } catch (e: IOException) {
+                UpdateState.Failed(e.message ?: "Download fehlgeschlagen.", info)
+            } catch (e: Exception) {
+                UpdateState.Failed("Download fehlgeschlagen.", info)
+            }
+        }
+    }
+
+    fun showUpdateDialog() {
+        updateDialogVisible = true
+    }
+
+    fun hideUpdateDialog() {
+        updateDialogVisible = false
+        if (updateState is UpdateState.UpToDate || updateState is UpdateState.Failed) {
+            if ((updateState as? UpdateState.Failed)?.info == null) updateState = UpdateState.Idle
+        }
+    }
+
+    fun dismissUpdateBanner() {
+        updateBannerDismissed = true
+    }
 
     // ---- Aktuelle Gruppe ----
 
