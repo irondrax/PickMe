@@ -49,6 +49,10 @@ class Storage(context: Context) {
             .getOrDefault(DisplayMode.WHEEL)
         set(value) = prefs.edit().putString(KEY_MODE, value.name).apply()
 
+    var autoUpdateCheck: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_UPDATE, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_UPDATE, value).apply()
+
     private fun parseGroups(arr: JSONArray): List<Group> = (0 until arr.length()).map { i ->
         val o = arr.getJSONObject(i)
         Group(
@@ -76,6 +80,7 @@ class Storage(context: Context) {
     private companion object {
         const val KEY_GROUPS = "groups"
         const val KEY_MODE = "mode"
+        const val KEY_AUTO_UPDATE = "autoUpdateCheck"
         const val KEY_V1_ITEMS = "items"
         const val KEY_V1_DRAWN = "drawn"
         const val KEY_V1_ROUND = "round"

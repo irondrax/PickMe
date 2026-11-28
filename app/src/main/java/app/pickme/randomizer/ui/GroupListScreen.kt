@@ -1,6 +1,5 @@
 package app.pickme.randomizer.ui
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -73,7 +73,6 @@ fun GroupListScreen(vm: PickMeViewModel) {
     var creating by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Group?>(null) }
     var deleteTarget by remember { mutableStateOf<Group?>(null) }
-    var appMenu by remember { mutableStateOf(false) }
     val groups = vm.sortedGroups
 
     Scaffold(
@@ -81,21 +80,8 @@ fun GroupListScreen(vm: PickMeViewModel) {
             CenterAlignedTopAppBar(
                 title = { Text("PickMe", fontWeight = FontWeight.Black) },
                 actions = {
-                    Box {
-                        IconButton(onClick = { appMenu = true }) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = "Menü")
-                        }
-                        DropdownMenu(expanded = appMenu, onDismissRequest = { appMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Nach Updates suchen") },
-                                onClick = { appMenu = false; vm.checkForUpdates(manual = true) },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Version ${vm.currentVersion}") },
-                                onClick = {},
-                                enabled = false,
-                            )
-                        }
+                    IconButton(onClick = vm::openSettings) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Einstellungen")
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -198,40 +184,13 @@ private fun GroupCard(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
-        Row(Modifier.fillMaxWidth().height(140.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(start = 18.dp, top = 14.dp, bottom = 4.dp)) {
-                Text(
-                    group.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    if (n == 0) "Noch keine Items" else "$n Items · Runde ${group.round} · $drawn/$n gezogen",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (n > 0) {
-                    LinearProgressIndicator(
-                        progress = { drawn.toFloat() / n },
-                        modifier = Modifier.padding(top = 8.dp, end = 8.dp).fillMaxWidth().height(4.dp),
-                        strokeCap = StrokeCap.Round,
-                        drawStopIndicator = {},
-                    )
-                }
-                Spacer(Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().height(112.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(start = 18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (group.spins == 0) "Noch nie gezogen"
-                        else "${group.spins}× gezogen · " + DateUtils.getRelativeTimeSpanString(
-                            group.lastUsed, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        group.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -247,8 +206,23 @@ private fun GroupCard(
                         }
                     }
                 }
+                Text(
+                    if (n == 0) "Noch keine Items" else "$n Items · Runde ${group.round} · $drawn/$n gezogen",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (n > 0) {
+                    LinearProgressIndicator(
+                        progress = { drawn.toFloat() / n },
+                        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().height(4.dp),
+                        strokeCap = StrokeCap.Round,
+                        drawStopIndicator = {},
+                    )
+                }
             }
-            WheelPreview(group.items, Modifier.padding(12.dp).size(116.dp))
+            WheelPreview(group.items, Modifier.padding(12.dp).size(88.dp))
         }
     }
 }

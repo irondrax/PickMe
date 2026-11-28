@@ -25,3 +25,11 @@ enum class DisplayMode(val label: String) {
     REEL("Walze"),
     CHASE("Lauflicht"),
 }
+
+enum class ItemSort(val label: String) {
+    NAME_ASC("Name A → Z"),
+    NAME_DESC("Name Z → A"),
+    WEIGHT_DESC("Gewicht: hoch → niedrig"),
+    WEIGHT_ASC("Gewicht: niedrig → hoch"),
+    SHUFFLE("Zufällig anordnen"),
+}

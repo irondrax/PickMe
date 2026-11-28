@@ -44,17 +44,27 @@ import app.pickme.randomizer.PickMeViewModel
 
 @Composable
 fun PickMeApp(vm: PickMeViewModel) {
+    // Bildschirm: 0 = Gruppenübersicht, 1 = Einstellungen, sonst Gruppen-ID + 2
+    val screen = when {
+        vm.settingsOpen -> 1L
+        vm.openGroupId != null -> vm.openGroupId!! + 2L
+        else -> 0L
+    }
     AnimatedContent(
-        targetState = vm.openGroupId,
+        targetState = screen,
         transitionSpec = {
-            val forward = targetState != null
+            val forward = targetState != 0L
             (slideInHorizontally(tween(260)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(260)))
                 .togetherWith(ExitTransition.None)
         },
         label = "nav",
-    ) { id ->
-        val group = vm.groups.firstOrNull { it.id == id }
-        if (group == null) GroupListScreen(vm) else GroupScreen(vm, group)
+    ) { s ->
+        val group = if (s >= 2L) vm.groups.firstOrNull { it.id == s - 2L } else null
+        when {
+            s == 1L -> SettingsScreen(vm)
+            group != null -> GroupScreen(vm, group)
+            else -> GroupListScreen(vm)
+        }
     }
     UpdateDialog(vm)
 }

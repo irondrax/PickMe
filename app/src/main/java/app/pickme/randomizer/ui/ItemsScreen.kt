@@ -21,6 +21,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pickme.randomizer.Item
+import app.pickme.randomizer.ItemSort
 import app.pickme.randomizer.MAX_WEIGHT
 import app.pickme.randomizer.MIN_WEIGHT
 import app.pickme.randomizer.PickMeViewModel
@@ -61,6 +65,8 @@ fun ItemsScreen(vm: PickMeViewModel) {
     var input by rememberSaveable { mutableStateOf("") }
     var renameTarget by remember { mutableStateOf<Item?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
+    var sortMenu by remember { mutableStateOf(false) }
+    var moreMenu by remember { mutableStateOf(false) }
     val add = { if (vm.addItems(input) > 0) input = "" }
     val drawn = vm.drawnIds.toSet()
     val total = vm.totalWeight.coerceAtLeast(1)
@@ -105,11 +111,34 @@ fun ItemsScreen(vm: PickMeViewModel) {
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = vm::resetWeights, enabled = vm.items.any { it.weight != MIN_WEIGHT }) {
-                Text("Gewichte gleich")
+            Box {
+                TextButton(onClick = { sortMenu = true }, enabled = vm.items.size > 1) {
+                    Text("Sortieren ▾")
+                }
+                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                    ItemSort.entries.forEach { sort ->
+                        DropdownMenuItem(
+                            text = { Text(if (sort == ItemSort.SHUFFLE) "🔀  ${sort.label}" else sort.label) },
+                            onClick = { sortMenu = false; vm.sortItems(sort) },
+                        )
+                    }
+                }
             }
-            TextButton(onClick = { confirmClear = true }, enabled = vm.items.isNotEmpty()) {
-                Text("Alle löschen")
+            Box {
+                IconButton(onClick = { moreMenu = true }, enabled = vm.items.isNotEmpty()) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "Weitere Optionen")
+                }
+                DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Alle Gewichte auf 1×") },
+                        enabled = vm.items.any { it.weight != MIN_WEIGHT },
+                        onClick = { moreMenu = false; vm.resetWeights() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Alle Items löschen") },
+                        onClick = { moreMenu = false; confirmClear = true },
+                    )
+                }
             }
         }
 

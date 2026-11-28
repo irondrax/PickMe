@@ -10,6 +10,8 @@ import app.pickme.randomizer.update.UpdateState
 import app.pickme.randomizer.update.Updater
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.text.Collator
+import java.util.Locale
 import kotlin.random.Random
 
 class PickMeViewModel(app: Application) : AndroidViewModel(app) {
@@ -40,8 +42,24 @@ class PickMeViewModel(app: Application) : AndroidViewModel(app) {
     var updateDialogVisible by mutableStateOf(false); private set
     var updateBannerDismissed by mutableStateOf(false); private set
 
+    var autoUpdateCheck by mutableStateOf(storage.autoUpdateCheck); private set
+    var settingsOpen by mutableStateOf(false); private set
+
     init {
-        checkForUpdates(manual = false)
+        if (autoUpdateCheck) checkForUpdates(manual = false)
+    }
+
+    fun setAutoUpdate(enabled: Boolean) {
+        autoUpdateCheck = enabled
+        storage.autoUpdateCheck = enabled
+    }
+
+    fun openSettings() {
+        settingsOpen = true
+    }
+
+    fun closeSettings() {
+        settingsOpen = false
     }
 
     /** Sucht nach einer neueren Version. Automatische Suche bleibt bei Fehlern stumm. */
@@ -92,9 +110,6 @@ class PickMeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hideUpdateDialog() {
         updateDialogVisible = false
-        if (updateState is UpdateState.UpToDate || updateState is UpdateState.Failed) {
-            if ((updateState as? UpdateState.Failed)?.info == null) updateState = UpdateState.Idle
-        }
     }
 
     fun dismissUpdateBanner() {
@@ -127,8 +142,10 @@ class PickMeViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Gruppen ----
 
-    /** Gruppen, zuletzt benutzte zuerst. */
-    val sortedGroups: List<Group> get() = groups.sortedByDescending { it.lastUsed }
+    private val collator = Collator.getInstance(Locale.GERMAN).apply { strength = Collator.SECONDARY }
+
+    /** Gruppen alphabetisch. */
+    val sortedGroups: List<Group> get() = groups.sortedWith(compareBy(collator) { it.name })
 
     fun openGroup(id: Long) {
         resetTransient()
@@ -267,6 +284,25 @@ class PickMeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun remove(id: Long) {
         itemsChanged { g -> g.copy(items = g.items.filterNot { it.id == id }, drawnIds = g.drawnIds - id) }
+    }
+
+    fun sortItems(sort: ItemSort) {
+        itemsChanged { g ->
+            val byName = compareBy<Item, String>(collator) { it.name }
+            val sorted = when (sort) {
+                ItemSort.NAME_ASC -> g.items.sortedWith(byName)
+                ItemSort.NAME_DESC -> g.items.sortedWith(byName.reversed())
+                ItemSort.WEIGHT_DESC -> g.items.sortedWith(compareByDescending<Item> { it.weight }.then(byName))
+                ItemSort.WEIGHT_ASC -> g.items.sortedWith(compareBy<Item> { it.weight }.then(byName))
+                ItemSort.SHUFFLE -> {
+                    var shuffled = g.items.shuffled()
+                    // Bei mehr als 2 Items sicherstellen, dass sich sichtbar etwas ändert.
+                    repeat(5) { if (g.items.size > 2 && shuffled == g.items) shuffled = g.items.shuffled() }
+                    shuffled
+                }
+            }
+            g.copy(items = sorted)
+        }
     }
 
     fun resetWeights() {
