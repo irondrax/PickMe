@@ -2,13 +2,15 @@
 
 Namen eingeben, auf **Los!** tippen – PickMe wählt zufällig eines aus.
 
-**APK:** [`release/PickMe-1.0.apk`](release/PickMe-1.0.apk) (Android 8.0+)
+**Download:** [Releases](https://github.com/irondrax/PickMe/releases/latest) (Android 8.0+)
 
 ## Funktionen
 
+- **Gruppen** – beliebig viele Gruppen (z. B. „Klasse 3b“, „Mittagessen“), jede mit eigenen Items und eigenem Rundenfortschritt. Übersicht mit Vorschau-Rad, Anzahl Ziehungen und „zuletzt benutzt“; umbenennen, duplizieren, löschen.
 - **Items verwalten** – Namen einzeln oder mehrere auf einmal (mit Komma getrennt) hinzufügen, umbenennen (auf den Namen tippen), löschen.
 - **Wahrscheinlichkeit pro Item** – Gewicht von 1× bis 10× per Schieberegler. Die daraus resultierende Chance wird in Prozent angezeigt.
-- **Runden** – jedes Item kommt pro Runde genau einmal dran. Das Gewicht bestimmt, wie wahrscheinlich ein Item *früher* gezogen wird. Waren alle dran, wird beim nächsten Klick automatisch neu gemischt (oder manuell über ↻).
+- **Runden** – jedes Item kommt pro Runde genau einmal dran. Das Gewicht bestimmt, wie wahrscheinlich ein Item *früher* gezogen wird. Waren alle dran, wird beim nächsten Klick automatisch neu gemischt.
+- **Neustart** – setzt die Ergebnisse der Gruppe jederzeit zurück (auch mitten in der Animation), mit „Rückgängig“.
 - **Drei Darstellungen**
   - **Glücksrad** – Segmente proportional zum Gewicht, Zeiger oben, blinkende Randlichter.
   - **Walze** – Spielautomaten-Walze: die Namen rauschen vertikal vorbei und bremsen auf dem Gewinner ab.
@@ -18,7 +20,7 @@ Namen eingeben, auf **Los!** tippen – PickMe wählt zufällig eines aus.
 
 ## Installation
 
-1. `PickMe-1.0.apk` aufs Handy laden.
+1. Die APK aus dem neuesten Release aufs Handy laden.
 2. Öffnen und „Installation aus unbekannten Quellen“ für Browser/Dateimanager erlauben.
 
 ## Selbst bauen

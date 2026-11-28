@@ -7,48 +7,77 @@ import org.json.JSONObject
 class Storage(context: Context) {
     private val prefs = context.getSharedPreferences("pickme", Context.MODE_PRIVATE)
 
-    fun loadItems(): List<Item> = runCatching {
-        val arr = JSONArray(prefs.getString(KEY_ITEMS, "[]"))
-        (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            Item(
-                id = o.getLong("id"),
-                name = o.getString("name"),
-                weight = o.optInt("weight", MIN_WEIGHT).coerceIn(MIN_WEIGHT, MAX_WEIGHT),
+    fun loadGroups(): List<Group> {
+        prefs.getString(KEY_GROUPS, null)?.let { json ->
+            return runCatching { parseGroups(JSONArray(json)) }.getOrDefault(emptyList())
+        }
+        // Übernahme aus Version 1.0 (eine einzige Liste ohne Gruppen)
+        val oldItems = runCatching { parseItems(JSONArray(prefs.getString(KEY_V1_ITEMS, "[]"))) }
+            .getOrDefault(emptyList())
+        if (oldItems.isEmpty()) return emptyList()
+        val oldDrawn = runCatching { parseIds(JSONArray(prefs.getString(KEY_V1_DRAWN, "[]"))) }
+            .getOrDefault(emptyList())
+        val migrated = listOf(
+            Group(id = 1, name = "Meine Liste", items = oldItems, drawnIds = oldDrawn, round = prefs.getInt(KEY_V1_ROUND, 1)),
+        )
+        saveGroups(migrated)
+        prefs.edit().remove(KEY_V1_ITEMS).remove(KEY_V1_DRAWN).remove(KEY_V1_ROUND).apply()
+        return migrated
+    }
+
+    fun saveGroups(groups: List<Group>) {
+        val arr = JSONArray()
+        groups.forEach { g ->
+            arr.put(
+                JSONObject()
+                    .put("id", g.id)
+                    .put("name", g.name)
+                    .put("items", JSONArray().apply {
+                        g.items.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("weight", it.weight)) }
+                    })
+                    .put("drawn", JSONArray().apply { g.drawnIds.forEach { put(it) } })
+                    .put("round", g.round)
+                    .put("spins", g.spins)
+                    .put("lastUsed", g.lastUsed),
             )
         }
-    }.getOrDefault(emptyList())
-
-    fun saveItems(items: List<Item>) {
-        val arr = JSONArray()
-        items.forEach { arr.put(JSONObject().put("id", it.id).put("name", it.name).put("weight", it.weight)) }
-        prefs.edit().putString(KEY_ITEMS, arr.toString()).apply()
+        prefs.edit().putString(KEY_GROUPS, arr.toString()).apply()
     }
-
-    fun loadDrawn(): List<Long> = runCatching {
-        val arr = JSONArray(prefs.getString(KEY_DRAWN, "[]"))
-        (0 until arr.length()).map { arr.getLong(it) }
-    }.getOrDefault(emptyList())
-
-    fun saveDrawn(ids: List<Long>) {
-        val arr = JSONArray()
-        ids.forEach { arr.put(it) }
-        prefs.edit().putString(KEY_DRAWN, arr.toString()).apply()
-    }
-
-    var round: Int
-        get() = prefs.getInt(KEY_ROUND, 1)
-        set(value) = prefs.edit().putInt(KEY_ROUND, value).apply()
 
     var mode: DisplayMode
         get() = runCatching { DisplayMode.valueOf(prefs.getString(KEY_MODE, null)!!) }
             .getOrDefault(DisplayMode.WHEEL)
         set(value) = prefs.edit().putString(KEY_MODE, value.name).apply()
 
+    private fun parseGroups(arr: JSONArray): List<Group> = (0 until arr.length()).map { i ->
+        val o = arr.getJSONObject(i)
+        Group(
+            id = o.getLong("id"),
+            name = o.getString("name"),
+            items = parseItems(o.optJSONArray("items") ?: JSONArray()),
+            drawnIds = parseIds(o.optJSONArray("drawn") ?: JSONArray()),
+            round = o.optInt("round", 1),
+            spins = o.optInt("spins", 0),
+            lastUsed = o.optLong("lastUsed", 0L),
+        )
+    }
+
+    private fun parseItems(arr: JSONArray): List<Item> = (0 until arr.length()).map { i ->
+        val o = arr.getJSONObject(i)
+        Item(
+            id = o.getLong("id"),
+            name = o.getString("name"),
+            weight = o.optInt("weight", MIN_WEIGHT).coerceIn(MIN_WEIGHT, MAX_WEIGHT),
+        )
+    }
+
+    private fun parseIds(arr: JSONArray): List<Long> = (0 until arr.length()).map { arr.getLong(it) }
+
     private companion object {
-        const val KEY_ITEMS = "items"
-        const val KEY_DRAWN = "drawn"
-        const val KEY_ROUND = "round"
+        const val KEY_GROUPS = "groups"
         const val KEY_MODE = "mode"
+        const val KEY_V1_ITEMS = "items"
+        const val KEY_V1_DRAWN = "drawn"
+        const val KEY_V1_ROUND = "round"
     }
 }

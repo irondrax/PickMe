@@ -1,40 +1,94 @@
 package app.pickme.randomizer.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import app.pickme.randomizer.Group
 import app.pickme.randomizer.PickMeViewModel
+
+@Composable
+fun PickMeApp(vm: PickMeViewModel) {
+    AnimatedContent(
+        targetState = vm.openGroupId,
+        transitionSpec = {
+            val forward = targetState != null
+            (slideInHorizontally(tween(260)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(260)))
+                .togetherWith(ExitTransition.None)
+        },
+        label = "nav",
+    ) { id ->
+        val group = vm.groups.firstOrNull { it.id == id }
+        if (group == null) GroupListScreen(vm) else GroupScreen(vm, group)
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PickMeApp(vm: PickMeViewModel) {
-    var tab by rememberSaveable { mutableIntStateOf(if (vm.items.isEmpty()) 1 else 0) }
+private fun GroupScreen(vm: PickMeViewModel, group: Group) {
+    var tab by rememberSaveable(group.id) { mutableIntStateOf(if (group.items.isEmpty()) 1 else 0) }
+    var renaming by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    BackHandler { vm.closeGroup() }
+
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("PickMe", fontWeight = FontWeight.Black) },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
+            TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = vm::closeGroup) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück zu den Gruppen")
+                    }
+                },
+                title = {
+                    Text(
+                        group.name,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable { renaming = true },
+                    )
+                },
+                actions = {
+                    IconButton(onClick = { renaming = true }) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Gruppe umbenennen")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
         bottomBar = {
@@ -50,17 +104,28 @@ fun PickMeApp(vm: PickMeViewModel) {
                     selected = tab == 1,
                     onClick = { tab = 1 },
                     enabled = !vm.isDrawing,
-                    icon = { Icon(Icons.Filled.Edit, contentDescription = null) },
-                    label = { Text("Items") },
+                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                    label = { Text("Items (${group.items.size})") },
                 )
             }
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
-                0 -> DrawScreen(vm, onEditItems = { tab = 1 })
+                0 -> DrawScreen(vm, snackbar, onEditItems = { tab = 1 })
                 else -> ItemsScreen(vm)
             }
         }
+    }
+
+    if (renaming) {
+        NameDialog(
+            title = "Gruppe umbenennen",
+            initial = group.name,
+            confirmLabel = "Speichern",
+            onConfirm = { vm.renameGroup(group.id, it); renaming = false },
+            onDismiss = { renaming = false },
+        )
     }
 }

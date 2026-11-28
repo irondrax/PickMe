@@ -24,7 +24,7 @@ class ScreenshotTest {
 
     private fun setup(mode: DisplayMode) {
         rule.runOnUiThread {
-            vm.clearAll()
+            vm.openGroup(vm.createGroup("Klasse 3b"))
             vm.addItems("Anna, Ben, Carla, David, Emma, Finn")
             vm.items.first { it.name == "Carla" }.let { vm.setWeight(it.id, 4) }
             vm.selectMode(mode)
@@ -68,9 +68,17 @@ class ScreenshotTest {
     }
 
     @Test
+    fun groupList() {
+        setup(DisplayMode.WHEEL)
+        rule.runOnUiThread { vm.closeGroup() }
+        rule.waitForIdle()
+        shoot("groups")
+    }
+
+    @Test
     fun itemsScreen() {
         setup(DisplayMode.WHEEL)
-        rule.onNodeWithText("Items").performClick()
+        rule.onNodeWithText("Items (6)").performClick()
         rule.waitForIdle()
         shoot("items")
     }
@@ -79,7 +87,7 @@ class ScreenshotTest {
     @Test
     fun everyItemOncePerRound() {
         rule.runOnUiThread {
-            vm.clearAll()
+            vm.openGroup(vm.createGroup("Test"))
             vm.addItems("A, B, C, D, E")
             vm.setWeight(vm.items[0].id, 10)
         }

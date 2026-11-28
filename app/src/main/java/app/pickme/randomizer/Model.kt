@@ -5,6 +5,18 @@ const val MAX_WEIGHT = 10
 
 data class Item(val id: Long, val name: String, val weight: Int)
 
+/** Eine Gruppe mit eigenen Items und eigenem Rundenfortschritt. */
+data class Group(
+    val id: Long,
+    val name: String,
+    val items: List<Item> = emptyList(),
+    /** Bereits gezogene Items der aktuellen Runde, in Zieh-Reihenfolge. */
+    val drawnIds: List<Long> = emptyList(),
+    val round: Int = 1,
+    val spins: Int = 0,
+    val lastUsed: Long = System.currentTimeMillis(),
+)
+
 /** Ein Zieh-Vorgang: der Gewinner steht fest, bevor die Animation läuft. */
 data class DrawResult(val token: Long, val winner: Item, val pool: List<Item>)
 

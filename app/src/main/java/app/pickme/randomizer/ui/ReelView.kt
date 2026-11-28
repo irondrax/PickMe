@@ -82,7 +82,7 @@ fun ReelView(
     val haptic = LocalHapticFeedback.current
 
     LaunchedEffect(pool) {
-        if (pending == null && !pos.isRunning) {
+        if (pending == null) {
             strip = idleStrip(pool, winnerId)
             pos.snapTo(0f)
         }

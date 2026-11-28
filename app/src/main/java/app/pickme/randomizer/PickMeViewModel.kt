@@ -2,7 +2,6 @@ package app.pickme.randomizer
 
 import android.app.Application
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -11,10 +10,9 @@ import kotlin.random.Random
 class PickMeViewModel(app: Application) : AndroidViewModel(app) {
     private val storage = Storage(app)
 
-    var items by mutableStateOf(storage.loadItems()); private set
-    /** Bereits gezogene Items der aktuellen Runde, in Zieh-Reihenfolge. */
-    var drawnIds by mutableStateOf(storage.loadDrawn()); private set
-    var round by mutableIntStateOf(storage.round); private set
+    var groups by mutableStateOf(storage.loadGroups()); private set
+    /** Aktuell geöffnete Gruppe, oder null für die Gruppenübersicht. */
+    var openGroupId by mutableStateOf<Long?>(null); private set
     var mode by mutableStateOf(storage.mode); private set
 
     /** Laufende Ziehung (Animation läuft, Ergebnis noch nicht aufgedeckt). */
@@ -25,8 +23,17 @@ class PickMeViewModel(app: Application) : AndroidViewModel(app) {
     /** true, wenn die laufende Ziehung automatisch eine neue Runde begonnen hat. */
     var roundRestarted by mutableStateOf(false); private set
 
-    private var nextId = (items.maxOfOrNull { it.id } ?: 0L) + 1L
+    private var nextGroupId = (groups.maxOfOrNull { it.id } ?: 0L) + 1L
+    private var nextItemId = (groups.flatMap { it.items }.maxOfOrNull { it.id } ?: 0L) + 1L
     private var tokenCounter = 0L
+    private var undoSnapshot: Group? = null
+
+    // ---- Aktuelle Gruppe ----
+
+    val group: Group? get() = groups.firstOrNull { it.id == openGroupId }
+    val items: List<Item> get() = group?.items ?: emptyList()
+    val drawnIds: List<Long> get() = group?.drawnIds ?: emptyList()
+    val round: Int get() = group?.round ?: 1
 
     val isDrawing: Boolean get() = pending != null
     val drawnItems: List<Item> get() = drawnIds.mapNotNull { id -> items.firstOrNull { it.id == id } }
@@ -37,6 +44,69 @@ class PickMeViewModel(app: Application) : AndroidViewModel(app) {
         }
     val roundComplete: Boolean get() = items.isNotEmpty() && remaining.isEmpty()
     val totalWeight: Int get() = items.sumOf { it.weight }
+    val hasResults: Boolean get() = isDrawing || drawnIds.isNotEmpty() || round > 1
+
+    private fun updateGroup(transform: (Group) -> Group) {
+        val id = openGroupId ?: return
+        groups = groups.map { if (it.id == id) transform(it) else it }
+        storage.saveGroups(groups)
+    }
+
+    // ---- Gruppen ----
+
+    /** Gruppen, zuletzt benutzte zuerst. */
+    val sortedGroups: List<Group> get() = groups.sortedByDescending { it.lastUsed }
+
+    fun openGroup(id: Long) {
+        resetTransient()
+        openGroupId = id
+    }
+
+    fun closeGroup() {
+        resetTransient()
+        openGroupId = null
+    }
+
+    fun createGroup(name: String): Long {
+        val g = Group(id = nextGroupId++, name = name.trim().ifEmpty { "Neue Gruppe" }.take(40))
+        groups = groups + g
+        storage.saveGroups(groups)
+        return g.id
+    }
+
+    fun renameGroup(id: Long, name: String) {
+        val n = name.trim().take(40)
+        if (n.isEmpty()) return
+        groups = groups.map { if (it.id == id) it.copy(name = n) else it }
+        storage.saveGroups(groups)
+    }
+
+    fun duplicateGroup(id: Long) {
+        val src = groups.firstOrNull { it.id == id } ?: return
+        val copy = Group(
+            id = nextGroupId++,
+            name = "${src.name} (Kopie)".take(40),
+            items = src.items.map { it.copy(id = nextItemId++) },
+        )
+        groups = groups + copy
+        storage.saveGroups(groups)
+    }
+
+    fun deleteGroup(id: Long) {
+        if (openGroupId == id) closeGroup()
+        groups = groups.filterNot { it.id == id }
+        storage.saveGroups(groups)
+    }
+
+    private fun resetTransient() {
+        pending = null
+        lastResult = null
+        celebrateToken = null
+        roundRestarted = false
+        undoSnapshot = null
+    }
+
+    // ---- Ziehen ----
 
     fun selectMode(m: DisplayMode) {
         if (isDrawing) return
@@ -52,8 +122,10 @@ class PickMeViewModel(app: Application) : AndroidViewModel(app) {
         if (isDrawing || items.isEmpty()) return
         var pool = remaining
         roundRestarted = false
+        undoSnapshot = null
         if (pool.isEmpty()) {
-            beginNewRound()
+            updateGroup { it.copy(drawnIds = emptyList(), round = it.round + 1) }
+            lastResult = null
             roundRestarted = true
             pool = items
         }
@@ -63,8 +135,9 @@ class PickMeViewModel(app: Application) : AndroidViewModel(app) {
     fun onRevealed(token: Long) {
         val p = pending ?: return
         if (p.token != token) return
-        drawnIds = drawnIds + p.winner.id
-        storage.saveDrawn(drawnIds)
+        updateGroup {
+            it.copy(drawnIds = it.drawnIds + p.winner.id, spins = it.spins + 1, lastUsed = System.currentTimeMillis())
+        }
         lastResult = p
         pending = null
         celebrateToken = p.token
@@ -78,71 +151,63 @@ class PickMeViewModel(app: Application) : AndroidViewModel(app) {
         celebrateToken = null
     }
 
-    /** Manuell neu mischen: alle Items kommen wieder in den Topf. */
-    fun newRound() {
-        if (isDrawing || drawnIds.isEmpty()) return
-        beginNewRound()
-    }
-
-    private fun beginNewRound() {
-        drawnIds = emptyList()
-        storage.saveDrawn(drawnIds)
-        round += 1
-        storage.round = round
+    /** Setzt alle Ergebnisse der Gruppe zurück (jederzeit, auch während der Animation). */
+    fun resetResults() {
+        val g = group ?: return
+        undoSnapshot = g
+        pending = null
         lastResult = null
+        celebrateToken = null
+        roundRestarted = false
+        updateGroup { it.copy(drawnIds = emptyList(), round = 1) }
     }
 
-    // ---- Items bearbeiten ----
+    fun undoReset() {
+        val snap = undoSnapshot ?: return
+        undoSnapshot = null
+        if (isDrawing) return
+        updateGroup { it.copy(drawnIds = snap.drawnIds.filter { id -> it.items.any { i -> i.id == id } }, round = snap.round) }
+    }
+
+    // ---- Items der aktuellen Gruppe ----
 
     /** Fügt ein oder mehrere (durch Komma, Semikolon oder Zeilenumbruch getrennte) Items hinzu. */
     fun addItems(raw: String): Int {
         val names = raw.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }
         if (names.isEmpty()) return 0
-        items = items + names.map { Item(nextId++, it.take(60), MIN_WEIGHT) }
-        itemsChanged()
+        val new = names.map { Item(nextItemId++, it.take(60), MIN_WEIGHT) }
+        itemsChanged { it.copy(items = it.items + new) }
         return names.size
     }
 
     fun rename(id: Long, name: String) {
         val n = name.trim().take(60)
         if (n.isEmpty()) return
-        items = items.map { if (it.id == id) it.copy(name = n) else it }
-        itemsChanged()
+        itemsChanged { g -> g.copy(items = g.items.map { if (it.id == id) it.copy(name = n) else it }) }
     }
 
     fun setWeight(id: Long, weight: Int) {
         val w = weight.coerceIn(MIN_WEIGHT, MAX_WEIGHT)
         if (items.firstOrNull { it.id == id }?.weight == w) return
-        items = items.map { if (it.id == id) it.copy(weight = w) else it }
-        itemsChanged()
+        itemsChanged { g -> g.copy(items = g.items.map { if (it.id == id) it.copy(weight = w) else it }) }
     }
 
     fun remove(id: Long) {
-        items = items.filterNot { it.id == id }
-        if (id in drawnIds) {
-            drawnIds = drawnIds - id
-            storage.saveDrawn(drawnIds)
-        }
-        itemsChanged()
+        itemsChanged { g -> g.copy(items = g.items.filterNot { it.id == id }, drawnIds = g.drawnIds - id) }
     }
 
     fun resetWeights() {
-        items = items.map { it.copy(weight = MIN_WEIGHT) }
-        itemsChanged()
+        itemsChanged { g -> g.copy(items = g.items.map { it.copy(weight = MIN_WEIGHT) }) }
     }
 
     fun clearAll() {
-        items = emptyList()
-        drawnIds = emptyList()
-        storage.saveDrawn(drawnIds)
-        round = 1
-        storage.round = 1
-        itemsChanged()
+        itemsChanged { it.copy(items = emptyList(), drawnIds = emptyList(), round = 1) }
     }
 
-    private fun itemsChanged() {
-        storage.saveItems(items)
+    private fun itemsChanged(transform: (Group) -> Group) {
+        updateGroup(transform)
         lastResult = null
+        undoSnapshot = null
     }
 
     private fun pickWeighted(pool: List<Item>): Item {
