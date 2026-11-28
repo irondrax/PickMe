@@ -61,8 +61,8 @@ import app.pickme.randomizer.PickMeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DrawScreen(vm: PickMeViewModel, snackbar: SnackbarHostState, onEditItems: () -> Unit) {
-    val scope = rememberCoroutineScope()
+fun DrawScreen(vm: PickMeViewModel, onEditItems: () -> Unit) {
+    val duration = vm.animationMs
     // Verlässt man den Bildschirm mitten in der Animation, wird die Ziehung verworfen.
     DisposableEffect(Unit) { onDispose { vm.cancelPending() } }
 
@@ -111,19 +111,6 @@ fun DrawScreen(vm: PickMeViewModel, snackbar: SnackbarHostState, onEditItems: ()
                     round = vm.round,
                     drawn = vm.drawnItems.size,
                     total = items.size,
-                    canReset = vm.hasResults,
-                    onReset = {
-                        vm.resetResults()
-                        scope.launch {
-                            snackbar.currentSnackbarData?.dismiss()
-                            val r = snackbar.showSnackbar(
-                                "Ergebnisse zurückgesetzt",
-                                actionLabel = "Rückgängig",
-                                duration = SnackbarDuration.Short,
-                            )
-                            if (r == SnackbarResult.ActionPerformed) vm.undoReset()
-                        }
-                    },
                 )
 
                 Box(
@@ -131,8 +118,8 @@ fun DrawScreen(vm: PickMeViewModel, snackbar: SnackbarHostState, onEditItems: ()
                     contentAlignment = Alignment.Center,
                 ) {
                     when (vm.mode) {
-                        DisplayMode.WHEEL -> WheelView(pool, colorOf, pending, winnerId, vm::onRevealed)
-                        DisplayMode.REEL -> ReelView(pool, colorOf, pending, winnerId, vm::onRevealed)
+                        DisplayMode.WHEEL -> WheelView(pool, colorOf, pending, winnerId, duration, vm::onRevealed)
+                        DisplayMode.REEL -> ReelView(pool, colorOf, pending, winnerId, duration, vm::onRevealed)
                         DisplayMode.CHASE -> ChaseView(
                             allItems = items,
                             drawnIds = vm.drawnIds.toSet(),
@@ -140,6 +127,7 @@ fun DrawScreen(vm: PickMeViewModel, snackbar: SnackbarHostState, onEditItems: ()
                             colorOf = colorOf,
                             pending = pending,
                             winnerId = winnerId,
+                            durationMs = duration,
                             onFinished = vm::onRevealed,
                         )
                     }
@@ -173,7 +161,7 @@ fun DrawScreen(vm: PickMeViewModel, snackbar: SnackbarHostState, onEditItems: ()
 }
 
 @Composable
-private fun RoundStatus(round: Int, drawn: Int, total: Int, canReset: Boolean, onReset: () -> Unit) {
+private fun RoundStatus(round: Int, drawn: Int, total: Int) {
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -187,21 +175,10 @@ private fun RoundStatus(round: Int, drawn: Int, total: Int, canReset: Boolean, o
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.width(4.dp))
-            FilledTonalButton(
-                onClick = onReset,
-                enabled = canReset,
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                modifier = Modifier.height(36.dp),
-            ) {
-                Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Neustart")
-            }
         }
         LinearProgressIndicator(
             progress = { if (total == 0) 0f else drawn.toFloat() / total },
-            modifier = Modifier.fillMaxWidth().height(6.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(6.dp),
             strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
             drawStopIndicator = {},
         )

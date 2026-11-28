@@ -3,6 +3,8 @@ package app.pickme.randomizer.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -18,7 +20,9 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -28,7 +32,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.pickme.randomizer.DEFAULT_ANIMATION_MS
+import app.pickme.randomizer.MAX_ANIMATION_MS
+import app.pickme.randomizer.MIN_ANIMATION_MS
 import app.pickme.randomizer.PickMeViewModel
+import java.util.Locale
+import kotlin.math.roundToInt
 import app.pickme.randomizer.update.UpdateState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,6 +61,33 @@ fun SettingsScreen(vm: PickMeViewModel) {
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
+            SectionTitle("Ziehen")
+            ListItem(
+                headlineContent = { Text("Animationsdauer") },
+                supportingContent = {
+                    Column {
+                        Text("Wie lange es dauert, bis ein Item ausgewählt ist: ${formatSeconds(vm.animationMs)}")
+                        Slider(
+                            value = vm.animationMs / 1000f,
+                            onValueChange = { vm.setAnimationDuration((it * 2).roundToInt() * 500) },
+                            valueRange = MIN_ANIMATION_MS / 1000f..MAX_ANIMATION_MS / 1000f,
+                            steps = (MAX_ANIMATION_MS - MIN_ANIMATION_MS) / 500 - 1,
+                        )
+                        Row {
+                            Text("schnell", style = MaterialTheme.typography.labelSmall)
+                            Spacer(Modifier.weight(1f))
+                            TextButton(
+                                onClick = { vm.setAnimationDuration(DEFAULT_ANIMATION_MS) },
+                                enabled = vm.animationMs != DEFAULT_ANIMATION_MS,
+                            ) { Text("Standard (${formatSeconds(DEFAULT_ANIMATION_MS)})") }
+                            Spacer(Modifier.weight(1f))
+                            Text("spannend", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                },
+                colors = transparent,
+            )
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionTitle("Updates")
             ListItem(
                 headlineContent = { Text("Installierte Version") },
@@ -98,6 +134,9 @@ private fun SectionTitle(text: String) {
         modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
     )
 }
+
+private fun formatSeconds(ms: Int): String =
+    if (ms % 1000 == 0) "${ms / 1000} s" else String.format(Locale.GERMANY, "%.1f s", ms / 1000f)
 
 private fun updateStatus(state: UpdateState): String = when (state) {
     UpdateState.Idle -> "Tippen, um zu prüfen"

@@ -44,6 +44,15 @@ class PickMeViewModel(app: Application) : AndroidViewModel(app) {
 
     var autoUpdateCheck by mutableStateOf(storage.autoUpdateCheck); private set
     var settingsOpen by mutableStateOf(false); private set
+    /** Dauer der Zieh-Animation in Millisekunden. */
+    var animationMs by mutableStateOf(storage.animationMs.coerceIn(MIN_ANIMATION_MS, MAX_ANIMATION_MS)); private set
+
+    fun setAnimationDuration(ms: Int) {
+        val v = ms.coerceIn(MIN_ANIMATION_MS, MAX_ANIMATION_MS)
+        if (v == animationMs) return
+        animationMs = v
+        storage.animationMs = v
+    }
 
     init {
         if (autoUpdateCheck) checkForUpdates(manual = false)

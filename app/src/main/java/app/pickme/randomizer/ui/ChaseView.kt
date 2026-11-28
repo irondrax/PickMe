@@ -61,6 +61,7 @@ fun ChaseView(
     colorOf: (Item) -> Color,
     pending: DrawResult?,
     winnerId: Long?,
+    durationMs: Int,
     onFinished: (Long) -> Unit,
 ) {
     var lightId by remember { mutableStateOf<Long?>(null) }
@@ -76,18 +77,19 @@ fun ChaseView(
             repeat(8) { i ->
                 lightId = if (i % 2 == 0) only else null
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                delay(180)
+                delay((durationMs / 8L).coerceIn(40L, 250L))
             }
             lightId = only
         } else {
             val n = order.size
             val winnerIdx = order.indexOfFirst { it.id == p.winner.id }
             val startIdx = order.indexOfFirst { it.id == (lightId ?: winnerId) }.coerceAtLeast(0)
-            val loops = ceil(24f / n).toInt().coerceAtLeast(1)
+            val minSteps = (durationMs / 190).coerceIn(6, 24)
+            val loops = ceil(minSteps.toFloat() / n).toInt().coerceAtLeast(1)
             val steps = loops * n + (winnerIdx - startIdx).mod(n)
-            // Schritte werden zum Ende hin deutlich langsamer (Gesamtdauer ~4,5 s).
+            // Schritte werden zum Ende hin deutlich langsamer (Gesamtdauer = eingestellte Dauer).
             val raw = (1..steps).map { s -> val t = s.toFloat() / steps; 1f + 14f * t * t * t }
-            val factor = 4500f / raw.sum()
+            val factor = durationMs / raw.sum()
             var idx = startIdx
             for (s in 0 until steps) {
                 idx = (idx + 1) % n

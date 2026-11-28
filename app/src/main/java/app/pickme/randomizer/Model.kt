@@ -3,6 +3,10 @@ package app.pickme.randomizer
 const val MIN_WEIGHT = 1
 const val MAX_WEIGHT = 10
 
+const val MIN_ANIMATION_MS = 500
+const val MAX_ANIMATION_MS = 8000
+const val DEFAULT_ANIMATION_MS = 3000
+
 data class Item(val id: Long, val name: String, val weight: Int)
 
 /** Eine Gruppe mit eigenen Items und eigenem Rundenfortschritt. */

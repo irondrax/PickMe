@@ -11,11 +11,15 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -25,7 +29,10 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -34,6 +41,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -75,6 +84,7 @@ private fun GroupScreen(vm: PickMeViewModel, group: Group) {
     var tab by rememberSaveable(group.id) { mutableIntStateOf(if (group.items.isEmpty()) 1 else 0) }
     var renaming by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     BackHandler { vm.closeGroup() }
 
     Scaffold(
@@ -95,8 +105,24 @@ private fun GroupScreen(vm: PickMeViewModel, group: Group) {
                     )
                 },
                 actions = {
-                    IconButton(onClick = { renaming = true }) {
-                        Icon(Icons.Filled.Edit, contentDescription = "Gruppe umbenennen")
+                    TextButton(
+                        onClick = {
+                            vm.resetResults()
+                            scope.launch {
+                                snackbar.currentSnackbarData?.dismiss()
+                                val r = snackbar.showSnackbar(
+                                    "Ergebnisse zurückgesetzt",
+                                    actionLabel = "Rückgängig",
+                                    duration = SnackbarDuration.Short,
+                                )
+                                if (r == SnackbarResult.ActionPerformed) vm.undoReset()
+                            }
+                        },
+                        enabled = vm.hasResults,
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Neustart")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -124,7 +150,7 @@ private fun GroupScreen(vm: PickMeViewModel, group: Group) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
-                0 -> DrawScreen(vm, snackbar, onEditItems = { tab = 1 })
+                0 -> DrawScreen(vm, onEditItems = { tab = 1 })
                 else -> ItemsScreen(vm)
             }
         }

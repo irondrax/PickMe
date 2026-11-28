@@ -64,6 +64,7 @@ fun WheelView(
     colorOf: (Item) -> Color,
     pending: DrawResult?,
     winnerId: Long?,
+    durationMs: Int,
     onFinished: (Long) -> Unit,
 ) {
     val segments = remember(pool) { segmentsFor(pool) }
@@ -88,12 +89,18 @@ fun WheelView(
         val p = pending ?: return@LaunchedEffect
         val seg = segmentsFor(p.pool).first { it.item.id == p.winner.id }
         val theta = seg.start + seg.sweep * (0.15f + 0.7f * Random.nextFloat())
-        rotation.animateTo(rotation.value - 14f, tween(280, easing = FastOutSlowInEasing))
+        val windUp = (durationMs * 0.07f).toInt().coerceIn(60, 280)
+        rotation.animateTo(rotation.value - 14f, tween(windUp, easing = FastOutSlowInEasing))
         val from = rotation.value
         val base = from - norm(from)
-        var target = base + 360f * (6 + Random.nextInt(2)) + norm(360f - theta)
-        if (target < from + 360f * 5) target += 360f
-        rotation.animateTo(target, tween(5200, easing = CubicBezierEasing(0.12f, 0.6f, 0.2f, 1f)))
+        // Weniger Umdrehungen bei kurzer Dauer, damit das Rad nicht unnatürlich schnell dreht.
+        val spins = (durationMs / 850).coerceIn(2, 7)
+        var target = base + 360f * (spins + Random.nextInt(2)) + norm(360f - theta)
+        if (target < from + 360f * (spins - 1)) target += 360f
+        rotation.animateTo(
+            target,
+            tween((durationMs - windUp).coerceAtLeast(300), easing = CubicBezierEasing(0.12f, 0.6f, 0.2f, 1f)),
+        )
         onFinished(p.token)
     }
 

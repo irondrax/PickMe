@@ -10,11 +10,12 @@ Namen eingeben, auf **Los!** tippen – PickMe wählt zufällig eines aus.
 - **Items verwalten** – Namen einzeln oder mehrere auf einmal (mit Komma getrennt) hinzufügen, umbenennen (auf den Namen tippen), löschen, sortieren (Name A→Z / Z→A, Gewicht) oder zufällig anordnen.
 - **Wahrscheinlichkeit pro Item** – Gewicht von 1× bis 10× per Schieberegler. Die daraus resultierende Chance wird in Prozent angezeigt.
 - **Runden** – jedes Item kommt pro Runde genau einmal dran. Das Gewicht bestimmt, wie wahrscheinlich ein Item *früher* gezogen wird. Waren alle dran, wird beim nächsten Klick automatisch neu gemischt.
-- **Neustart** – setzt die Ergebnisse der Gruppe jederzeit zurück (auch mitten in der Animation), mit „Rückgängig“.
+- **Neustart** – oben rechts in der Gruppe; setzt die Ergebnisse jederzeit zurück (auch mitten in der Animation), mit „Rückgängig“.
 - **Drei Darstellungen**
   - **Glücksrad** – Segmente proportional zum Gewicht, Zeiger oben, blinkende Randlichter.
   - **Walze** – Spielautomaten-Walze: die Namen rauschen vertikal vorbei und bremsen auf dem Gewinner ab.
   - **Lauflicht** – ein Licht läuft über die Liste aller Items, wird langsamer und bleibt stehen; bereits gezogene Items sind durchgestrichen.
+- **Animationsdauer** einstellbar von 0,5 bis 8 Sekunden (Zahnrad ⚙ → Einstellungen, Standard 3 s).
 - Konfetti, Vibration beim „Klicken“, Verlauf der aktuellen Runde, Hell-/Dunkelmodus.
 - Items, Runde und Fortschritt bleiben nach dem Schließen der App gespeichert.
 - **Updater** – beim Start prüft die App die GitHub-Releases auf eine neuere Version und zeigt einen Hinweis. Ein Tipp lädt die APK, prüft sie und öffnet den Android-Installer. Manuell und Versionsanzeige: Zahnrad ⚙ → Einstellungen. Die automatische Suche lässt sich dort abschalten.

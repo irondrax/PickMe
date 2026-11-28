@@ -53,6 +53,10 @@ class Storage(context: Context) {
         get() = prefs.getBoolean(KEY_AUTO_UPDATE, true)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_UPDATE, value).apply()
 
+    var animationMs: Int
+        get() = prefs.getInt(KEY_ANIMATION_MS, DEFAULT_ANIMATION_MS)
+        set(value) = prefs.edit().putInt(KEY_ANIMATION_MS, value).apply()
+
     private fun parseGroups(arr: JSONArray): List<Group> = (0 until arr.length()).map { i ->
         val o = arr.getJSONObject(i)
         Group(
@@ -81,6 +85,7 @@ class Storage(context: Context) {
         const val KEY_GROUPS = "groups"
         const val KEY_MODE = "mode"
         const val KEY_AUTO_UPDATE = "autoUpdateCheck"
+        const val KEY_ANIMATION_MS = "animationMs"
         const val KEY_V1_ITEMS = "items"
         const val KEY_V1_DRAWN = "drawn"
         const val KEY_V1_ROUND = "round"

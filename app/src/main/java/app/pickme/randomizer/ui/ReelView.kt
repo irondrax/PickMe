@@ -75,6 +75,7 @@ fun ReelView(
     colorOf: (Item) -> Color,
     pending: DrawResult?,
     winnerId: Long?,
+    durationMs: Int,
     onFinished: (Long) -> Unit,
 ) {
     var strip by remember { mutableStateOf(idleStrip(pool, winnerId)) }
@@ -103,7 +104,7 @@ fun ReelView(
         val list = ArrayList<Item>()
         list += oldAt(0)
         list += oldAt(1); list += oldAt(2); list += oldAt(3)
-        val fillers = 34 + Random.nextInt(8)
+        val fillers = (durationMs / 130).coerceIn(8, 42) + Random.nextInt(4)
         repeat(fillers) { list += weightedRandom(p.pool, list.last()) }
         if (list.last().id == p.winner.id && p.pool.size > 1) list += weightedRandom(p.pool, p.winner)
         val winnerIndex = list.size
@@ -113,7 +114,7 @@ fun ReelView(
         pos.snapTo(0f)
         pos.animateTo(
             winnerIndex.toFloat(),
-            tween(4800, easing = CubicBezierEasing(0.1f, 0.55f, 0.15f, 1f)),
+            tween(durationMs, easing = CubicBezierEasing(0.1f, 0.55f, 0.15f, 1f)),
         )
         onFinished(p.token)
     }
