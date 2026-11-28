@@ -1,0 +1,31 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag, z. B. v1.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release mit APK erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          APK="release/PickMe-${VERSION}.apk"
+          test -f "$APK" || { echo "$APK fehlt"; exit 1; }
+          gh release create "$TAG" "$APK" \
+            --title "PickMe $VERSION" \
+            --target "$GITHUB_SHA" \
+            --notes "Randomizer-App für Android (8.0+). APK herunterladen, öffnen und die Installation aus unbekannten Quellen erlauben."
