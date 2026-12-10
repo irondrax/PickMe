@@ -11,10 +11,13 @@ Namen eingeben, auf **Los!** tippen – PickMe wählt zufällig eines aus.
 - **Wahrscheinlichkeit pro Item** – Gewicht von 1× bis 10× per Schieberegler. Die daraus resultierende Chance wird in Prozent angezeigt.
 - **Runden** – jedes Item kommt pro Runde genau einmal dran. Das Gewicht bestimmt, wie wahrscheinlich ein Item *früher* gezogen wird. Waren alle dran, wird beim nächsten Klick automatisch neu gemischt.
 - **Neustart** – oben rechts in der Gruppe; setzt die Ergebnisse jederzeit zurück (auch mitten in der Animation), mit „Rückgängig“.
-- **Drei Darstellungen**
+- **Sechs Darstellungen** (Auswahl über die Leiste oben, seitlich scrollbar)
   - **Glücksrad** – Segmente proportional zum Gewicht, Zeiger oben, blinkende Randlichter.
   - **Walze** – Spielautomaten-Walze: die Namen rauschen vertikal vorbei und bremsen auf dem Gewinner ab.
   - **Lauflicht** – ein Licht läuft über die Liste aller Items, wird langsamer und bleibt stehen; bereits gezogene Items sind durchgestrichen.
+  - **Lostrommel** – Kugeln mit den Namen wirbeln in einer Trommel, eine rollt unten heraus in die Ablage.
+  - **Rennen** – alle noch verfügbaren Items laufen um die Wette, mit Überholen bis zum Schluss; wer zuerst im Ziel ist, ist gezogen.
+  - **Karten** – verdeckte Karten werden gemischt, eine hebt sich in die Mitte und dreht sich um.
 - **Animationsdauer** einstellbar von 0,5 bis 8 Sekunden (Zahnrad ⚙ → Einstellungen, Standard 3 s).
 - Konfetti, Vibration beim „Klicken“, Verlauf der aktuellen Runde, Hell-/Dunkelmodus.
 - Items, Runde und Fortschritt bleiben nach dem Schließen der App gespeichert.

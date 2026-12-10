@@ -36,9 +36,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,17 +78,7 @@ fun DrawScreen(vm: PickMeViewModel, onEditItems: () -> Unit) {
             Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                DisplayMode.entries.forEachIndexed { i, m ->
-                    SegmentedButton(
-                        selected = vm.mode == m,
-                        onClick = { vm.selectMode(m) },
-                        enabled = !vm.isDrawing,
-                        shape = SegmentedButtonDefaults.itemShape(i, DisplayMode.entries.size),
-                        label = { Text(m.label, maxLines = 1) },
-                    )
-                }
-            }
+            ModeChips(vm.mode, enabled = !vm.isDrawing, onSelect = vm::selectMode)
 
             if (items.isEmpty()) {
                 Column(
@@ -130,6 +119,9 @@ fun DrawScreen(vm: PickMeViewModel, onEditItems: () -> Unit) {
                             durationMs = duration,
                             onFinished = vm::onRevealed,
                         )
+                        DisplayMode.DRUM -> DrumView(pool, colorOf, pending, winnerId, duration, vm::onRevealed)
+                        DisplayMode.RACE -> RaceView(pool, colorOf, pending, winnerId, duration, vm::onRevealed)
+                        DisplayMode.CARDS -> CardsView(pool, colorOf, pending, winnerId, duration, vm::onRevealed)
                     }
                 }
 
@@ -157,6 +149,27 @@ fun DrawScreen(vm: PickMeViewModel, onEditItems: () -> Unit) {
         }
 
         vm.celebrateToken?.let { Confetti(it, onDone = vm::consumeCelebration) }
+    }
+}
+
+/** Horizontal scrollbare Auswahl der Darstellung. */
+@Composable
+private fun ModeChips(mode: DisplayMode, enabled: Boolean, onSelect: (DisplayMode) -> Unit) {
+    val state = rememberLazyListState()
+    LaunchedEffect(Unit) { state.scrollToItem(mode.ordinal) }
+    LazyRow(
+        state = state,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        items(DisplayMode.entries) { m ->
+            FilterChip(
+                selected = mode == m,
+                onClick = { onSelect(m) },
+                enabled = enabled,
+                label = { Text("${m.emoji}  ${m.label}", maxLines = 1) },
+            )
+        }
     }
 }
 

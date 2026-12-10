@@ -68,6 +68,27 @@ class ScreenshotTest {
     }
 
     @Test
+    fun drum() {
+        setup(DisplayMode.DRUM)
+        shoot("drum_1_idle")
+        drawAndCapture("drum", 1200)
+    }
+
+    @Test
+    fun race() {
+        setup(DisplayMode.RACE)
+        shoot("race_1_idle")
+        drawAndCapture("race", 1800)
+    }
+
+    @Test
+    fun cards() {
+        setup(DisplayMode.CARDS)
+        shoot("cards_1_idle")
+        drawAndCapture("cards", 2600)
+    }
+
+    @Test
     fun groupList() {
         setup(DisplayMode.WHEEL)
         rule.runOnUiThread { vm.closeGroup() }
